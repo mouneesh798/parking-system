@@ -2,6 +2,8 @@ package com.parking.parkingsystem.service;
 
 import com.parking.parkingsystem.ParkingSlot;
 import com.parking.parkingsystem.ParkingSlotRepository;
+import com.parking.parkingsystem.ParkingHistory;
+import com.parking.parkingsystem.ParkingHistoryRepository;
 import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.time.Duration;
@@ -12,9 +14,11 @@ public class ParkingService {
 
     private static final double RATE_PER_HOUR = 20.0; // ₹20 per hour
     private final ParkingSlotRepository repository;
+    private final ParkingHistoryRepository historyRepository;
 
-    public ParkingService(ParkingSlotRepository repository) {
+    public ParkingService(ParkingSlotRepository repository, ParkingHistoryRepository historyRepository) {
         this.repository = repository;
+        this.historyRepository = historyRepository;
     }
 
     /**
@@ -72,8 +76,20 @@ public class ParkingService {
         double amount = calculateBill(slot.getEntryTime(), exitTime);
         slot.setTotalAmount(amount);
 
+        // Save to parking history before clearing the slot
+        ParkingHistory history = new ParkingHistory();
+        history.setSlotNumber(slot.getSlotNumber());
+        history.setCarNumber(slot.getCarNumber());
+        history.setEntryTime(slot.getEntryTime());
+        history.setExitTime(exitTime);
+        history.setAmount(amount);
+        historyRepository.save(history);
+
         // Free the slot
         slot.setOccupied(false);
+        slot.setCarNumber(null);
+        slot.setEntryTime(null);
+        slot.setExitTime(null);
 
         return repository.save(slot);
     }

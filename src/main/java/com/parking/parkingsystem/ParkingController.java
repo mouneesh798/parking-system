@@ -13,10 +13,12 @@ public class ParkingController {
 
     private final ParkingSlotRepository repository;
     private final ParkingService parkingService;
+    private final ParkingHistoryRepository historyRepository;
 
-    public ParkingController(ParkingSlotRepository repository, ParkingService parkingService) {
+    public ParkingController(ParkingSlotRepository repository, ParkingService parkingService, ParkingHistoryRepository historyRepository) {
         this.repository = repository;
         this.parkingService = parkingService;
+        this.historyRepository = historyRepository;
     }
 
     @PostMapping("/add")
@@ -107,6 +109,26 @@ public class ParkingController {
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest()
                 .body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    @GetMapping("/history")
+    public ResponseEntity<List<ParkingHistory>> getHistory() {
+        try {
+            List<ParkingHistory> history = historyRepository.findAll();
+            return ResponseEntity.ok(history);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+    }
+
+    @GetMapping("/history/{carNumber}")
+    public ResponseEntity<List<ParkingHistory>> searchByCarNumber(@PathVariable String carNumber) {
+        try {
+            List<ParkingHistory> history = historyRepository.findByCarNumber(carNumber);
+            return ResponseEntity.ok(history);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
     }
 
